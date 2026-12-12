@@ -5066,3 +5066,160 @@ html {
     page-break-inside: avoid !important;
   }
 }
+
+/* OOP presentation downloads dropdown: keep primary navigation on the left
+   and group the four presentation files in one compact menu on the right. */
+@media screen {
+  .oop-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    align-items: start;
+    gap: 12px 16px;
+    width: 100%;
+  }
+
+  .oop-actions__primary {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .oop-presentations-menu {
+    position: relative;
+    z-index: 5;
+    justify-self: end;
+  }
+
+  .oop-presentations-menu > summary {
+    display: inline-flex;
+    min-height: 38px;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 8px 13px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--accent-strong);
+    font-size: 0.92rem;
+    font-weight: 700;
+    line-height: 1.35;
+    list-style: none;
+    cursor: pointer;
+    transition: background-color 160ms ease, border-color 160ms ease;
+  }
+
+  .oop-presentations-menu > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .oop-presentations-menu > summary:hover,
+  .oop-presentations-menu[open] > summary {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+  }
+
+  .oop-presentations-menu > summary:focus-visible,
+  .oop-presentations-menu__panel a:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--accent) 24%, transparent);
+    outline-offset: 2px;
+  }
+
+  .oop-presentations-menu__chevron {
+    display: inline-block;
+    font-size: 0.8rem;
+    transition: transform 160ms ease;
+  }
+
+  .oop-presentations-menu[open] .oop-presentations-menu__chevron {
+    transform: rotate(180deg);
+  }
+
+  .oop-presentations-menu__panel {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    display: grid;
+    gap: 7px;
+    width: min(270px, calc(100vw - 32px));
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: var(--paper);
+    box-shadow: 0 10px 28px rgba(17, 24, 39, 0.14);
+  }
+
+  .oop-presentations-menu__heading {
+    margin: 0 0 3px;
+    padding: 2px 3px 7px;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.82rem;
+    line-height: 1.4;
+  }
+
+  .oop-presentations-menu__panel a {
+    display: flex;
+    min-height: 39px;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 9px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: var(--surface);
+    color: var(--accent-strong);
+    font-size: 0.9rem;
+    font-weight: 650;
+    line-height: 1.35;
+    text-decoration: none;
+  }
+
+  .oop-presentations-menu__panel a:hover {
+    border-color: var(--line);
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+  }
+
+  .oop-presentations-menu__format {
+    display: inline-flex;
+    flex: 0 0 43px;
+    min-height: 22px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    background: #e8f0fb;
+    color: var(--accent-strong);
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+  }
+
+  .oop-presentations-menu__format--pdf {
+    background: #fcebea;
+    color: #a52b2b;
+  }
+}
+
+@media screen and (max-width: 760px) {
+  .oop-actions {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .oop-presentations-menu {
+    justify-self: end;
+  }
+}
+
+@media screen and (max-width: 420px) {
+  .oop-actions__primary {
+    gap: 8px;
+  }
+
+  .oop-presentations-menu__panel {
+    right: 0;
+  }
+}

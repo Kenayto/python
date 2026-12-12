@@ -19,11 +19,39 @@ import LocalizedText from "../components/LocalizedText.astro";
         en="A step-by-step guide to object-oriented programming. Start with classes and objects, understand state and behavior, then build larger solutions with collaborating objects."
       /></p>
       <div class="clean-code-actions oop-actions">
-        <a href="/cheatsheet/"><LocalizedText sk="← Späť na Python ťahák" en="← Back to Python cheatsheet" /></a>
-        <a href="/best-practices/"><LocalizedText sk="Best Practices / Clean Code →" en="Best Practices / Clean Code →" /></a>
-        <a href="/oop-project/"><LocalizedText sk="Ukážkový OOP projekt →" en="OOP Project Example →" /></a>
-        <button type="button" id="oop-print"><LocalizedText sk="Exportovať PDF" en="Export PDF" /></button>
-        <a class="oop-download" href="/downloads/oop-practice.py" download><LocalizedText sk="Stiahnuť kompletný príklad .py" en="Download complete example .py" /></a>
+        <div class="oop-actions__primary">
+          <a href="/cheatsheet/"><LocalizedText sk="← Späť na Python ťahák" en="← Back to Python cheatsheet" /></a>
+          <a href="/best-practices/"><LocalizedText sk="Best Practices / Clean Code →" en="Best Practices / Clean Code →" /></a>
+          <a href="/oop-project/"><LocalizedText sk="Ukážkový OOP projekt →" en="OOP Project Example →" /></a>
+          <button type="button" id="oop-print"><LocalizedText sk="Exportovať stránku do PDF" en="Export page to PDF" /></button>
+          <a class="oop-download" href="/downloads/oop-practice.py" download><LocalizedText sk="Stiahnuť kompletný príklad .py" en="Download complete example .py" /></a>
+        </div>
+
+        <details class="oop-presentations-menu">
+          <summary>
+            <LocalizedText sk="Prezentácie OOP" en="OOP presentations" />
+            <span class="oop-presentations-menu__chevron" aria-hidden="true">▾</span>
+          </summary>
+          <div class="oop-presentations-menu__panel">
+            <p class="oop-presentations-menu__heading"><LocalizedText sk="Vyberte formát a jazyk" en="Choose a format and language" /></p>
+            <a href="/downloads/oop-presentation.sk.pptx" download>
+              <span class="oop-presentations-menu__format">PPTX</span>
+              <LocalizedText sk="PowerPoint (SK)" en="PowerPoint (SK)" />
+            </a>
+            <a href="/downloads/oop-presentation.en.pptx" download>
+              <span class="oop-presentations-menu__format">PPTX</span>
+              <LocalizedText sk="PowerPoint (EN)" en="PowerPoint (EN)" />
+            </a>
+            <a href="/downloads/oop-presentation.sk.pdf" download>
+              <span class="oop-presentations-menu__format oop-presentations-menu__format--pdf">PDF</span>
+              <LocalizedText sk="PDF (SK)" en="PDF (SK)" />
+            </a>
+            <a href="/downloads/oop-presentation.en.pdf" download>
+              <span class="oop-presentations-menu__format oop-presentations-menu__format--pdf">PDF</span>
+              <LocalizedText sk="PDF (EN)" en="PDF (EN)" />
+            </a>
+          </div>
+        </details>
       </div>
     </header>
 
