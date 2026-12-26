@@ -4,8 +4,19 @@ import LocalizedText from "./LocalizedText.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 
 type Pair = { sk: string; en: string };
+type RelatedRecipe = { href: string; label: Pair };
+type ApproachComparison = { label: Pair; code: string };
 
-const codeSections: Array<{ id: string; title: Pair; note: Pair; code: string; tip?: Pair; resources?: Array<{ href: string; label: Pair }> }> = [
+const codeSections: Array<{
+  id: string;
+  title: Pair;
+  note: Pair;
+  code: string;
+  tip?: Pair;
+  resources?: Array<{ href: string; label: Pair }>;
+  related?: RelatedRecipe[];
+  comparison?: { wrong: ApproachComparison; right: ApproachComparison };
+}> = [
   {
     id: "premenne",
     title: { sk: "Premenné a typy", en: "Variables and Types" },
@@ -139,22 +150,140 @@ points_by_name = {name: points for name, points in rows}`,
   },
   {
     id: "funkcie",
-    title: { sk: "Funkcie", en: "Functions" },
-    note: { sk: "Pomenovaná časť logiky s návratovou hodnotou.", en: "Named unit of logic with a return value." },
-    code: `def average(values):
-    return sum(values) / len(values)`,
-    tip: { sk: "Rozhodni sa, čo má funkcia robiť pri prázdnom zozname. Bez kontroly by delenie nulou vyvolalo ZeroDivisionError.", en: "Decide how the function should handle an empty list. Without a check, division by zero raises ZeroDivisionError." }
+    title: { sk: "Funkcie a návratové hodnoty", en: "Functions and Return Values" },
+    note: { sk: "Funkcia zoskupuje pomenovaný postup. Pomocou return odovzdá výsledok späť volajúcemu kódu.", en: "A function groups a named procedure. The return statement sends a result back to the calling code." },
+    code: `def average(points: list[int]) -> float:
+    if not points:
+        raise ValueError("points must not be empty")
+    return sum(points) / len(points)
+
+scores = [92, 67, 84]
+result = average(scores)
+print(result)`,
+    tip: { sk: "print() iba zobrazí hodnotu. Ak chceš výsledok ďalej použiť, funkcia ho musí vrátiť pomocou return. Bez return funkcia vráti None.", en: "print() only displays a value. To use the result later, the function must return it with return. Without return, a function returns None." },
+    comparison: {
+      wrong: { label: { sk: "Nesprávne: výsledok sa nevracia", en: "Not recommended: the result is not returned" }, code: `def total(values):
+    print(sum(values))
+
+result = total([2, 3])  # result is None` },
+      right: { label: { sk: "Správne: výsledok sa vracia", en: "Recommended: return the result" }, code: `def total(values):
+    return sum(values)
+
+result = total([2, 3])  # result is 5` }
+    },
+    related: [
+      { href: "/cookbook/#find-record-by-id", label: { sk: "Cookbook: vyhľadanie záznamu podľa ID", en: "Cookbook: find a record by ID" } },
+      { href: "/cookbook/#filter-sort-students", label: { sk: "Cookbook: filtrovanie a zoradenie", en: "Cookbook: filter and sort records" } }
+    ]
   },
   {
     id: "arguments",
     title: { sk: "Argumenty funkcií", en: "Function Arguments" },
-    note: { sk: "Default a keyword argumenty.", en: "Default and keyword arguments." },
-    code: `def greet(name, greeting="Ahoj"):
-    return f"{greeting}, {name}"
+    note: { sk: "Argumenty môžu byť pozičné alebo pomenované. Predvolené hodnoty zjednodušujú volanie; *args zbiera ďalšie pozičné argumenty a **kwargs ďalšie pomenované argumenty.", en: "Arguments can be positional or keyword-based. Defaults simplify calls; *args collects extra positional arguments and **kwargs collects extra keyword arguments." },
+    code: `def describe_student(
+    name: str,
+    points: int = 0,
+    *tags: str,
+    **details: str
+) -> str:
+    tag_text = ", ".join(tags) if tags else "no tags"
+    detail_text = ", ".join(
+        f"{key}={value}" for key, value in details.items()
+    )
+    return f"{name}: {points}; {tag_text}; {detail_text}"
 
-greet("Anna")
-greet(name="Peter", greeting="Dobré ráno")`,
-    tip: { sk: "Vyhni sa meniteľným predvoleným argumentom, napríklad def add(item, items=[]). Zoznam sa potom môže zdieľať medzi volaniami.", en: "Avoid mutable default arguments such as def add(item, items=[]). The same list may then be shared between calls." }
+print(describe_student(
+    "Anna", 92, "active", "C3", course="Python"
+))
+print(describe_student(name="Peter"))`,
+    tip: { sk: "*args je tuple a **kwargs je slovník. Pozičné argumenty sa viažu podľa poradia; pomenované podľa názvu. Predvolené hodnoty nastavuj na nemenné hodnoty, nie na zoznam alebo slovník.", en: "*args is a tuple and **kwargs is a dictionary. Positional arguments bind by order; keyword arguments bind by name. Use immutable defaults, not a list or dictionary." },
+    comparison: {
+      wrong: { label: { sk: "Nesprávne: meniteľný predvolený argument", en: "Not recommended: mutable default argument" }, code: `def add_tag(tag, tags=[]):
+    tags.append(tag)
+    return tags` },
+      right: { label: { sk: "Správne: vytvor nový zoznam pri volaní", en: "Recommended: create a fresh list per call" }, code: `def add_tag(tag, tags=None):
+    if tags is None:
+        tags = []
+    tags.append(tag)
+    return tags` }
+    },
+    related: [
+      { href: "/cookbook/#filter-sort-students", label: { sk: "Cookbook: filtrovanie a zoradenie študentov", en: "Cookbook: filter and sort student records" } },
+      { href: "/cookbook/#group-records", label: { sk: "Cookbook: zoskupovanie záznamov", en: "Cookbook: group records" } }
+    ]
+  },
+  {
+    id: "scope-return",
+    title: { sk: "Oblasť viditeľnosti a lokálne premenné", en: "Scope and Local Variables" },
+    note: { sk: "Premenná vytvorená vo funkcii je lokálna. Python vyhľadáva názvy podľa pravidla LEGB: Local, Enclosing, Global, Built-in.", en: "A variable created inside a function is local. Python resolves names using LEGB: Local, Enclosing, Global, Built-in." },
+    code: `threshold = 50  # global name
+
+def passed(points: int) -> bool:
+    result = points >= threshold  # local name
+    return result
+
+def add_bonus(points: int, bonus: int) -> int:
+    updated_points = points + bonus  # local name
+    return updated_points
+
+print(passed(72))
+print(add_bonus(72, 5))`,
+    tip: { sk: "Funkcia môže čítať globálnu konštantu, ale zvyčajne by nemala meniť globálny stav. Závislosti odovzdávaj cez parametre a výsledky vracaj cez return.", en: "A function may read a global constant, but it should usually avoid changing global state. Pass dependencies through parameters and return results with return." },
+    comparison: {
+      wrong: { label: { sk: "Nesprávne: skrytá zmena globálnej premennej", en: "Not recommended: hidden mutation of a global variable" }, code: `total = 0
+
+def add_points(value):
+    total += value  # UnboundLocalError` },
+      right: { label: { sk: "Správne: stav odovzdaj a vráť", en: "Recommended: pass state in and return it" }, code: `def add_points(total, value):
+    return total + value
+
+total = 0
+total = add_points(total, 5)` }
+    },
+    related: [
+      { href: "/cookbook/#find-record-by-id", label: { sk: "Cookbook: vyhľadanie a vrátenie záznamu", en: "Cookbook: find and return a record" } }
+    ]
+  },
+  {
+    id: "lambda-callbacks",
+    title: { sk: "lambda a funkcie ako argumenty", en: "lambda and Functions as Arguments" },
+    note: { sk: "Funkciu môžeš odovzdať inej funkcii ako argument. lambda vytvorí krátku anonymnú funkciu s jediným výrazom.", en: "You can pass a function to another function as an argument. lambda creates a short anonymous function containing one expression." },
+    code: `students = [
+    {"name": "Anna", "points": 92},
+    {"name": "Peter", "points": 67},
+    {"name": "Lucia", "points": 84},
+]
+
+ranked = sorted(
+    students,
+    key=lambda student: student["points"],
+    reverse=True
+)
+
+# A named function can also be passed as an argument.
+def passed(student):
+    return student["points"] >= 50
+
+qualified = list(filter(passed, students))
+print([student["name"] for student in ranked])
+print(len(qualified))`,
+    tip: { sk: "lambda používaj pri krátkom výraze, napríklad ako key v sorted(). Ak potrebuješ viac krokov, podmienok alebo vysvetlenie, vytvor pomenovanú funkciu.", en: "Use lambda for a short expression, for example as the key in sorted(). If the logic needs several steps, conditions or explanation, define a named function." },
+    comparison: {
+      wrong: { label: { sk: "Menej vhodné: zložitá logika v lambda", en: "Less suitable: complex logic inside lambda" }, code: `# Several operations are difficult to read.
+key = lambda row: (row["course"].lower(), -row["points"], row["name"].lower())` },
+      right: { label: { sk: "Čitateľnejšie: pomenovaná funkcia", en: "Clearer: a named function" }, code: `def student_sort_key(row):
+    return (
+        row["course"].lower(),
+        -row["points"],
+        row["name"].lower()
+    )
+
+ranked = sorted(students, key=student_sort_key)` }
+    },
+    related: [
+      { href: "/cookbook/#filter-sort-students", label: { sk: "Cookbook: sorted() a key", en: "Cookbook: sorted() and key" } },
+      { href: "/cookbook/#group-records", label: { sk: "Cookbook: zoskupovanie záznamov", en: "Cookbook: group records" } }
+    ]
   },
   {
     id: "type-hints",
@@ -178,25 +307,266 @@ class Result:
   },
   {
     id: "exceptions",
-    title: { sk: "Exceptions", en: "Exceptions" },
-    note: { sk: "Kontrolované spracovanie chýb.", en: "Controlled exception handling." },
-    code: `user_input = input("Počet bodov: ")
+    title: { sk: "Výnimky: try, except, else a finally", en: "Exceptions: try, except, else and finally" },
+    note: { sk: "Výnimka signalizuje chybu alebo nečakaný stav. Zachyť konkrétny typ chyby a oddeľ úspešný priebeh od spracovania chyby.", en: "An exception signals an error or unexpected condition. Catch a specific error type and separate successful execution from error handling." },
+    code: `raw_points = "85"
+
 try:
-    points = int(user_input)
-except ValueError:
-    print("Zadaj celé číslo.")
+    points = int(raw_points)
+except ValueError as error:
+    print(f"Invalid score: {error}")
 else:
-    print(f"Zadané body: {points}")`,
-    tip: { sk: "Neplatný vstup nepremeň automaticky na 0, ak 0 má skutočný význam. Oznám chybu alebo zopakuj vstup podľa potreby.", en: "Do not silently turn invalid input into 0 when 0 has a real meaning. Report the error or ask for input again as appropriate." }
+    print(f"Accepted score: {points}")
+finally:
+    print("Input processing finished.")`,
+    tip: { sk: "except sa vykoná pri zodpovedajúcej výnimke; else iba vtedy, keď v try nenastala chyba; finally vždy. Vyber konkrétny typ podľa operácie: ValueError pri neplatnom prevode, FileNotFoundError pri chýbajúcom súbore, KeyError pri chýbajúcom kľúči. Viaceré except bloky zoraď od konkrétnych typov po všeobecnejšie.", en: "except runs for a matching exception; else runs only when try succeeds; finally always runs. Choose a specific type for the operation: ValueError for an invalid conversion, FileNotFoundError for a missing file, KeyError for a missing key. Order multiple except clauses from specific types to more general ones." },
+    comparison: {
+      wrong: { label: { sk: "Nesprávne: zachytenie všetkého a skrytie chyby", en: "Not recommended: catch everything and hide the error" }, code: `try:
+    points = int(raw_points)
+except Exception:
+    points = 0  # Invalid input looks like a real score.` },
+      right: { label: { sk: "Správne: zachyť konkrétnu chybu", en: "Recommended: catch the specific error" }, code: `try:
+    points = int(raw_points)
+except ValueError:
+    print("Enter a whole number.")` }
+    },
+    related: [
+      { href: "/cookbook/#read-json", label: { sk: "Cookbook: načítanie JSON a ošetrenie chýb", en: "Cookbook: read JSON and handle errors" } },
+      { href: "/cookbook/#read-text-file", label: { sk: "Cookbook: čítanie textového súboru", en: "Cookbook: read a text file" } }
+    ]
+  },
+  {
+    id: "custom-exceptions",
+    title: { sk: "raise a vlastné výnimky", en: "raise and Custom Exceptions" },
+    note: { sk: "raise vyvolá výnimku. Vlastnú triedu chyby vytvor vtedy, keď chceš pomenovať konkrétne porušenie pravidla aplikácie.", en: "raise raises an exception. Define a custom exception when you need to name a specific violation of an application rule." },
+    code: `class InvalidScoreError(ValueError):
+    """Raised when a score is outside the 0–100 range."""
+
+
+def validate_score(points: int) -> int:
+    if not 0 <= points <= 100:
+        raise InvalidScoreError("Score must be between 0 and 100.")
+    return points
+
+try:
+    score = validate_score(120)
+except InvalidScoreError as error:
+    print(f"Cannot save score: {error}")`,
+    tip: { sk: "Vlastnú výnimku odvoď od najbližšieho vhodného vstavaného typu, napríklad ValueError pri neplatnej hodnote. Nepoužívaj výnimky na bežné vetvenie programu.", en: "Derive a custom exception from the closest suitable built-in type, such as ValueError for an invalid value. Do not use exceptions for ordinary program branching." },
+    related: [
+      { href: "/cookbook/#validate-text", label: { sk: "Cookbook: kontrola textového formátu", en: "Cookbook: validate a text format" } },
+      { href: "/cookbook/#find-record-by-id", label: { sk: "Cookbook: vyhľadanie záznamu podľa ID", en: "Cookbook: find a record by ID" } }
+    ]
   },
   {
     id: "imports",
-    title: { sk: "Imports", en: "Imports" },
-    note: { sk: "Použitie modulov a konkrétnych objektov.", en: "Use modules and specific objects." },
+    title: { sk: "Moduly a importovanie", en: "Modules and Imports" },
+    note: { sk: "Modul je jeden Python súbor (.py). Import umožňuje použiť funkciu, triedu alebo konštantu definovanú v inom module.", en: "A module is a single Python file (.py). An import lets you use a function, class or constant defined in another module." },
     code: `import math
 from pathlib import Path
-from dataclasses import dataclass`,
-    tip: { sk: "Vyhni sa from module import *. Z kódu potom nie je jasné, odkiaľ názvy pochádzajú.", en: "Avoid from module import *. It makes it unclear where names come from." }
+
+from student_tools.models import Student
+from student_tools.calculations import average_points
+
+student = Student("Anna", 92)
+print(math.ceil(average_points([student])))
+print(Path("data") / "students.json")`,
+    tip: { sk: "Použi import math, ak chceš zachovať názov modulu, alebo from module import name pre konkrétny objekt. Vyhni sa from module import * — pôvod názvov potom nie je jasný. Vlastné moduly importuj z koreňového priečinka projektu.", en: "Use import math to keep the module name, or from module import name for a specific object. Avoid from module import * because names become hard to trace. Import your own modules from the project root." },
+    comparison: {
+      wrong: { label: { sk: "Menej vhodné: import všetkého", en: "Not recommended: import everything" }, code: `from math import *
+
+result = sqrt(25)  # The source of sqrt is not explicit.` },
+      right: { label: { sk: "Vhodnejšie: explicitný import", en: "Recommended: explicit import" }, code: `import math
+
+result = math.sqrt(25)` }
+    }
+  },
+  {
+    id: "module-package",
+    title: { sk: "Modul a balík (package)", en: "Module and Package" },
+    note: { sk: "Modul je súbor .py. Balík je adresár, ktorý združuje súvisiace moduly; súbor __init__.py označuje bežný Python balík a môže definovať jeho verejné rozhranie.", en: "A module is a .py file. A package is a directory that groups related modules; __init__.py marks a regular Python package and can define its public interface." },
+    code: `student_app/
+├── main.py
+└── student_tools/
+    ├── __init__.py
+    ├── models.py
+    ├── calculations.py
+    └── reports.py`,
+    tip: { sk: "Názvy modulov a balíkov píš malými písmenami a bez medzier. Súbor __init__.py môže byť na začiatku aj prázdny; v tomto príklade obsahuje iba dokumentačný reťazec.", en: "Use lowercase module and package names without spaces. The __init__.py file may initially be empty; in this example it contains only a docstring." },
+    comparison: {
+      wrong: { label: { sk: "Menej vhodné: všetko v jednom súbore", en: "Not recommended: everything in one file" }, code: `# main.py
+# data model, calculations, report formatting,
+# input handling and application startup are mixed.` },
+      right: { label: { sk: "Vhodnejšie: rozdeliť podľa zodpovednosti", en: "Recommended: split by responsibility" }, code: `student_tools/models.py       # data model
+student_tools/calculations.py # calculations
+student_tools/reports.py      # report formatting
+main.py                       # application entry point` }
+    }
+  },
+  {
+    id: "main-guard",
+    title: { sk: "__name__ == '__main__'", en: "__name__ == '__main__'" },
+    note: { sk: "Pri priamom spustení súboru má __name__ hodnotu '__main__'. Pri importe má názov modulu. Podmienka preto oddeľuje spustenie programu od definícií, ktoré sa majú iba importovať.", en: "When a file is run directly, __name__ equals '__main__'. When imported, it contains the module name. The guard separates application startup from definitions that should only be imported." },
+    code: `def main() -> None:
+    print("Student report application")
+
+
+if __name__ == "__main__":
+    main()`,
+    tip: { sk: "Definície funkcií a tried nechaj na úrovni modulu. Spustenie programu vlož do main() a zavolaj ho iba pod podmienkou __name__ == '__main__'. Import potom nespustí celý program.", en: "Keep function and class definitions at module level. Put application startup in main() and call it only under __name__ == '__main__'. Importing the module will not run the whole program." },
+    comparison: {
+      wrong: { label: { sk: "Nesprávne: kód sa vykoná aj pri importe", en: "Not recommended: code runs on import" }, code: `print("Starting the application")
+
+# This also runs when another file imports this module.` },
+      right: { label: { sk: "Správne: oddelený vstupný bod", en: "Recommended: guarded entry point" }, code: `def main() -> None:
+    print("Starting the application")
+
+if __name__ == "__main__":
+    main()` }
+    }
+  },
+  {
+    id: "project-model-module",
+    title: { sk: "Príklad projektu: dátový model", en: "Project Example: Data Model" },
+    note: { sk: "Súbor student_tools/models.py obsahuje iba dátový model a jeho základnú validáciu. Nezodpovedá za výpočty ani za výpis reportu.", en: "The student_tools/models.py file contains only the data model and its basic validation. It does not handle calculations or report output." },
+    code: `# student_tools/models.py
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Student:
+    name: str
+    points: int
+
+    def __post_init__(self) -> None:
+        if not self.name.strip():
+            raise ValueError("Student name must not be empty.")
+        if not 0 <= self.points <= 100:
+            raise ValueError("Points must be between 0 and 100.")`,
+    tip: { sk: "Model uchováva údaje a pravidlá platnosti jedného objektu. Importy z iných častí projektu tu nie sú potrebné — tým zostáva základná vrstva nezávislá.", en: "The model stores data and validity rules for one object. It does not need imports from other project layers, keeping this foundational layer independent." }
+  },
+  {
+    id: "project-calculations-module",
+    title: { sk: "Príklad projektu: výpočty", en: "Project Example: Calculations" },
+    note: { sk: "Súbor calculations.py obsahuje pravidlá výpočtu. Importuje Student z modelu pomocou relatívneho importu v rámci balíka.", en: "The calculations.py file contains calculation rules. It imports Student from the model with a relative import inside the package." },
+    code: `# student_tools/calculations.py
+from collections.abc import Sequence
+
+from .models import Student
+
+
+def average_points(students: Sequence[Student]) -> float:
+    if not students:
+        raise ValueError("At least one student is required.")
+    return sum(student.points for student in students) / len(students)
+
+
+def has_passed(student: Student, threshold: int = 50) -> bool:
+    return student.points >= threshold`,
+    tip: { sk: "Relatívny import .models znamená, že modul models sa nachádza v tom istom balíku. Bodka na začiatku nie je súčasť názvu súboru.", en: "The relative import .models means that models is in the same package. The leading dot is not part of the filename." }
+  },
+  {
+    id: "project-reports-module",
+    title: { sk: "Príklad projektu: tvorba reportu", en: "Project Example: Report Module" },
+    note: { sk: "Súbor reports.py spája model a výpočty do textového prehľadu. Nečíta vstup od používateľa a nespúšťa aplikáciu.", en: "The reports.py file combines the model and calculations into a text report. It does not read user input or start the application." },
+    code: `# student_tools/reports.py
+from collections.abc import Sequence
+
+from .calculations import average_points, has_passed
+from .models import Student
+
+
+def build_report(students: Sequence[Student]) -> str:
+    if not students:
+        return "No students to report."
+
+    lines = ["Student results:"]
+    for student in students:
+        status = "passed" if has_passed(student) else "not passed"
+        lines.append(f"- {student.name}: {student.points} ({status})")
+
+    lines.append(f"Average: {average_points(students):.1f}")
+    return "\\n".join(lines)`,
+    tip: { sk: "Modul môže importovať z nižších vrstiev, ale nižšie vrstvy by nemali importovať naspäť z reports.py. Tak sa vyhneš cyklickej závislosti.", en: "A module may import from lower-level modules, but lower-level modules should not import back from reports.py. This avoids a circular dependency." }
+  },
+  {
+    id: "project-main-module",
+    title: { sk: "Príklad projektu: hlavný súbor", en: "Project Example: Main File" },
+    note: { sk: "Súbor main.py vytvára objekty, zavolá report a predstavuje vstupný bod aplikácie. Spúšťa sa z priečinka, v ktorom sa nachádza main.py.", en: "The main.py file creates objects, calls the report and acts as the application entry point. Run it from the directory containing main.py." },
+    code: `# main.py
+from student_tools.models import Student
+from student_tools.reports import build_report
+
+
+def main() -> None:
+    students = [
+        Student("Anna", 92),
+        Student("Peter", 67),
+        Student("Lucia", 84),
+    ]
+    print(build_report(students))
+
+
+if __name__ == "__main__":
+    main()`,
+    tip: { sk: "Spusti python main.py v priečinku, v ktorom sa nachádza main.py. Nespúšťaj reports.py ani calculations.py samostatne — sú to moduly, ktoré používa hlavný program.", en: "Run python main.py from the directory containing main.py. Do not run reports.py or calculations.py directly; they are modules used by the main program." },
+    resources: [
+      { href: "/downloads/python-modules-example.zip", label: { sk: "Stiahnuť kompletný viac-súborový príklad (.zip)", en: "Download the complete multi-file example (.zip)" } }
+    ]
+  },
+  {
+    id: "circular-imports",
+    title: { sk: "Problémy s importmi a cyklické závislosti", en: "Import Problems and Circular Dependencies" },
+    note: { sk: "Cyklická závislosť vzniká, keď sa dva moduly navzájom importujú. Jeden z nich sa potom môže importovať ešte pred dokončením svojej inicializácie.", en: "A circular dependency occurs when two modules import each other. One module may then be imported before its initialization has finished." },
+    code: `# a.py
+from b import get_label
+
+def build_title() -> str:
+    return f"Report: {get_label()}"
+
+# b.py
+from a import build_title  # circular import
+
+def get_label() -> str:
+    return "students"`,
+    tip: { sk: "Typická chyba je ImportError: cannot import name ... from partially initialized module. Rozdeľ zdieľané údaje alebo funkcie do tretieho modulu a nastav jednosmerný tok závislostí. V ukážkovom projekte main.py spája moduly, models.py neimportuje ostatné projektové moduly a reports.py importuje iba nižšie vrstvy.", en: "A common error is ImportError: cannot import name ... from partially initialized module. Move shared data or functions into a third module and make dependencies flow in one direction. In the example project, main.py connects modules, models.py imports no other project modules, and reports.py imports only lower layers." },
+    comparison: {
+      wrong: { label: { sk: "Nesprávne: vzájomné importovanie", en: "Not recommended: modules import each other" }, code: `# a.py imports b.py
+from b import helper
+
+# b.py imports a.py
+from a import create_report` },
+      right: { label: { sk: "Správne: spoločná závislosť v samostatnom module", en: "Recommended: shared dependency in a separate module" }, code: `# common.py
+APP_LABEL = "students"
+
+# a.py and b.py both import from common.py
+from common import APP_LABEL` }
+    }
+  },
+  {
+    id: "import-pitfalls",
+    title: { sk: "Typické problémy pri importovaní", en: "Common Import Problems" },
+    note: { sk: "ModuleNotFoundError zvyčajne znamená, že Python nenašiel modul alebo sa program spúšťa z nesprávneho priečinka. Import môže zlyhať aj vtedy, keď vlastný súbor prekrýva názov štandardnej knižnice.", en: "ModuleNotFoundError usually means Python cannot find a module or the program is run from the wrong directory. An import can also fail when a local file shadows a standard-library module." },
+    code: `# Avoid naming your own file json.py, random.py or datetime.py.
+# Prefer a descriptive name such as student_data.py.
+
+# Run the project from its root directory:
+# python main.py
+
+from student_tools.models import Student`,
+    tip: { sk: "Ak sa import nedarí, skontroluj názov súboru a balíka, veľké/malé písmená, umiestnenie __init__.py a priečinok, z ktorého program spúšťaš. Premenuj vlastné súbory, ktoré majú rovnaký názov ako moduly štandardnej knižnice.", en: "If an import fails, check the file and package names, letter case, the location of __init__.py and the directory from which you run the program. Rename local files that share a name with standard-library modules." },
+    comparison: {
+      wrong: { label: { sk: "Nesprávne: vlastný súbor prekrýva knižnicu", en: "Not recommended: a local file shadows a library" }, code: `# Project file: json.py
+import json
+
+# Python may import this local file instead of
+# the standard-library json module.` },
+      right: { label: { sk: "Správne: jednoznačný názov modulu", en: "Recommended: use an unambiguous module name" }, code: `# Project file: student_data.py
+import json
+from student_data import load_students
+
+# The standard-library json module stays accessible.` }
+    }
   },
   {
     id: "strings",
@@ -435,8 +805,11 @@ const categoryById: Record<string, string> = {
   membership: "basics", patterns: "basics", strings: "basics",
   list: "collections", tuple: "collections", set: "collections", dict: "collections", slicing: "collections",
   enumerate: "collections", zip: "collections", unpacking: "collections", comprehensions: "collections",
-  funkcie: "functions", arguments: "functions", "type-hints": "functions", dataclass: "functions",
-  exceptions: "errors", imports: "modules",
+  funkcie: "functions", arguments: "functions", "scope-return": "functions", "lambda-callbacks": "functions",
+  "type-hints": "functions", dataclass: "functions",
+  exceptions: "errors", "custom-exceptions": "errors", imports: "modules", "module-package": "modules", "main-guard": "modules",
+  "project-model-module": "modules", "project-calculations-module": "modules",
+  "project-reports-module": "modules", "project-main-module": "modules", "circular-imports": "modules", "import-pitfalls": "modules",
   oop: "oop", "file-open": "files", "file-with": "files", pathlib: "files", "file-encoding": "files", "file-errors": "files", "file-practice": "files", json: "libraries", datetime: "libraries", csv: "libraries", collections: "libraries", defaultdict: "libraries", re: "libraries"
 };
 const categoryLabels: Record<string, Pair> = {
@@ -514,6 +887,28 @@ const sections = [
                     <strong><LocalizedText sk="Tip" en="Tip" /></strong>
                     <p><LocalizedText sk={section.tip.sk} en={section.tip.en} /></p>
                   </aside>
+                )}
+                {section.comparison && (
+                  <div class="cheat-approach-comparison">
+                    <div class="cheat-approach cheat-approach--wrong">
+                      <h3><LocalizedText sk={section.comparison.wrong.label.sk} en={section.comparison.wrong.label.en} /></h3>
+                      <CopyCodeBlock code={section.comparison.wrong.code} />
+                    </div>
+                    <div class="cheat-approach cheat-approach--right">
+                      <h3><LocalizedText sk={section.comparison.right.label.sk} en={section.comparison.right.label.en} /></h3>
+                      <CopyCodeBlock code={section.comparison.right.code} />
+                    </div>
+                  </div>
+                )}
+                {section.related && (
+                  <div class="cheat-related">
+                    <strong><LocalizedText sk="Súvisiace recepty v Cookbook:" en="Related Cookbook recipes:" /></strong>
+                    <ul>
+                      {section.related.map((recipe) => (
+                        <li><a href={recipe.href}><LocalizedText sk={recipe.label.sk} en={recipe.label.en} /></a></li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
                 {section.resources && (
                   <p class="cheat-download-links">

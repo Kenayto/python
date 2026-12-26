@@ -5067,6 +5067,75 @@ html {
   }
 }
 
+
+/* Part 14: function and exception comparisons + Cookbook cross-links. */
+.cheat-approach-comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.cheat-approach {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+}
+
+.cheat-approach h3 {
+  margin: 0 0 8px;
+  color: var(--ink);
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.cheat-approach .copy-code {
+  margin-top: 0;
+}
+
+.cheat-related {
+  margin-top: 14px;
+  padding: 11px 12px;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  background: var(--surface);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.cheat-related > strong {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--ink);
+}
+
+.cheat-related ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.cheat-related a {
+  color: var(--accent);
+  font-weight: 650;
+}
+
+@media (max-width: 640px) {
+  .cheat-approach-comparison {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media print {
+  .cheat-approach-comparison,
+  .cheat-approach,
+  .cheat-related {
+    break-inside: avoid-page;
+    page-break-inside: avoid;
+  }
+}
+
 /* OOP presentation downloads dropdown: keep primary navigation on the left
    and group the four presentation files in one compact menu on the right. */
 @media screen {
